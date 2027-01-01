@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IPL Lens - 19 seasons of ball-by-ball analytics</title>
+<style>
+:root{
+  --bg:#060A13; --bg2:#0A1120; --panel:#0E1729; --panel2:#131F37; --line:rgba(150,170,210,.14);
+  --text:#E9EEF8; --mute:#8D9BB8; --dim:#5D6B88;
+  --amber:#FFB627; --cyan:#27D3F0; --pink:#FF3D7F; --green:#35E08A; --red:#FF5C6A;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+  --sans:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+.shot *{animation:none!important;transition:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1200px 500px at 85% -10%,rgba(39,211,240,.10),transparent 60%),radial-gradient(900px 500px at -5% 0,rgba(255,182,39,.09),transparent 55%);
+  background-repeat:no-repeat}
+a{color:var(--cyan)}
+.wrap{max-width:1360px;margin:0 auto;padding:0 22px 60px}
+/* ---- header */
+header.top{padding:26px 0 14px;display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap;position:relative}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:50px;height:50px}
+h1{margin:0;font-size:30px;letter-spacing:.02em;font-weight:800;line-height:1}
+h1 b{color:var(--amber)}
+.tag{color:var(--mute);font-size:13px;margin-top:5px}
+.hstats{margin-left:auto;display:flex;gap:22px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.hstats b{display:block;color:var(--text);font:700 18px var(--mono);letter-spacing:0}
+/* ---- timeline */
+.timeline{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;position:sticky;top:8px;z-index:20;backdrop-filter:blur(8px)}
+.tl-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.tl-head .lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.tl-head .sel{font:700 13px var(--mono);color:var(--amber)}
+.presets{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 11px;font:600 12px var(--sans);cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--amber);color:var(--amber)}
+.btn.on{background:var(--amber);color:#1a1200;border-color:var(--amber)}
+.pills{display:grid;grid-template-columns:repeat(19,minmax(0,1fr));gap:4px;user-select:none;touch-action:none}
+.pill{position:relative;text-align:center;padding:7px 0 9px;border-radius:8px;background:var(--panel2);border:1px solid transparent;cursor:pointer;font:700 12px var(--mono);color:var(--mute);transition:.12s}
+.pill:hover{color:var(--text);border-color:var(--line)}
+.pill.in{background:rgba(255,182,39,.16);color:var(--amber);border-color:rgba(255,182,39,.5)}
+.pill i{position:absolute;left:50%;bottom:2.5px;width:14px;height:3px;margin-left:-7px;border-radius:2px}
+/* ---- nav */
+nav.tabs{display:flex;gap:4px;margin:16px 0 14px;border-bottom:1px solid var(--line);overflow:auto}
+nav.tabs button{background:none;border:0;color:var(--mute);font:700 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:11px 16px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs button:hover{color:var(--text)}
+nav.tabs button.on{color:var(--amber);border-color:var(--amber)}
+section.view{display:none}
+section.view.on{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* ---- cards */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g32{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.g23{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+@media(max-width:980px){.g2,.g3,.g32,.g23{grid-template-columns:1fr}.hstats{display:none}}
+@media(max-width:640px){.pills{grid-template-columns:repeat(10,1fr)}}
+.pill{padding:5px 0 9px}
+.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.card h3{margin:0 0 3px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+.card .sub{color:var(--mute);font-size:12.5px;margin-bottom:10px}
+.card .sub b{color:var(--text)}
+.kicker{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-weight:700}
+.mt{margin-top:14px}
+/* ---- scoreboard KPIs */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+.kpi{background:#03060D;border:1px solid var(--line);border-radius:10px;padding:10px 12px 8px;position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);pointer-events:none}
+.kpi .l{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.kpi .v{font:800 30px var(--mono);color:var(--amber);text-shadow:0 0 14px rgba(255,182,39,.45);margin:2px 0 0;letter-spacing:.02em}
+.kpi .d{font-size:11.5px;color:var(--mute);min-height:16px}
+.kpi .d.up{color:var(--green)} .kpi .d.dn{color:var(--red)}
+.kpi svg{display:block;margin-top:3px}
+/* ---- champions strip */
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+.champ{flex:0 0 172px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;border-top:4px solid var(--c,#888);transition:.2s}
+.champ.out{opacity:.35}
+.champ .y{font:800 20px var(--mono)}
+.champ .n{font-weight:700;margin:2px 0 1px}
+.champ .r{font-size:11.5px;color:var(--mute)}
+.champ .cap{margin-top:6px;font-size:11.5px;display:flex;gap:6px;align-items:baseline}
+.champ .cap em{font-style:normal;width:12px;height:12px;border-radius:50%;flex:none;display:inline-block;transform:translateY(1px)}
+/* ---- insight cards */
+.ins{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.insc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative;overflow:hidden}
+.insc:after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;border:2px solid rgba(255,182,39,.12)}
+.insc .big{font:800 30px var(--mono);color:var(--amber);line-height:1.1}
+.insc .u{font-size:11.5px;color:var(--mute);margin-bottom:8px}
+.insc h4{margin:0 0 5px;font-size:14px}
+.insc p{margin:0;font-size:12.5px;color:#C2CCE0}
+/* ---- controls */
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.ctl label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+select,input[type=text],input[type=search]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:600 13px var(--sans);outline:none}
+select:focus,input:focus{border-color:var(--amber)}
+input[type=range]{accent-color:var(--amber)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 11px 4px 8px;font:700 12px var(--sans);cursor:pointer;color:var(--mute)}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip:hover{color:var(--text)}
+.chip.on{color:var(--text);border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.chip.old{opacity:.7}
+/* ---- tables */
+table.lb{width:100%;border-collapse:collapse;font-size:13px}
+table.lb td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.lb td.rk{width:26px;color:var(--dim);font:700 12px var(--mono)}
+table.lb td.nm{white-space:nowrap}
+table.lb td.nm a{color:var(--text);text-decoration:none;cursor:pointer;font-weight:600}
+table.lb td.nm a:hover{color:var(--amber)}
+table.lb .tm{color:var(--mute);font-size:11px;margin-left:6px}
+table.lb td.vl{text-align:right;font:700 13px var(--mono);width:74px}
+table.lb td.br{width:38%}
+.bar{height:7px;border-radius:4px;background:var(--c,var(--amber));opacity:.85}
+table.mt2{width:100%;border-collapse:collapse;font-size:12.5px}
+table.mt2 th{color:var(--mute);text-transform:uppercase;font-size:10.5px;letter-spacing:.1em;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+table.mt2 th:first-child,table.mt2 td:first-child{text-align:left}
+table.mt2 td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);font-family:var(--mono)}
+table.mt2 td:first-child{font-family:var(--sans);font-weight:600}
+/* ---- svg text */
+svg text{font-family:var(--sans);fill:var(--mute);font-size:11px}
+svg .ax{stroke:var(--line);stroke-width:1}
+svg .hit{fill:transparent;cursor:pointer}
+svg .hit:hover{fill:rgba(255,255,255,.06)}
+svg.auto{width:100%;height:auto;display:block;overflow:visible}
+.note{font-size:11.5px;color:var(--dim);margin-top:8px}
+.big-n{font:800 34px var(--mono);line-height:1}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin:8px 0 6px}
+.mini div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+.mini span{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.mini b{font:800 19px var(--mono)}
+.h2h{display:grid;grid-template-columns:54px 1fr 72px;gap:6px 8px;align-items:center;font-size:12px}
+.h2h .b{height:10px;border-radius:5px;overflow:hidden;display:flex;background:#1b2740}
+.h2h .b i{display:block;height:100%}
+.list{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.mrow{display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:12.5px}
+.mrow:hover{background:rgba(255,255,255,.04)}
+.mrow.on{background:rgba(255,182,39,.12);outline:1px solid rgba(255,182,39,.5)}
+.mrow .d{color:var(--dim);font:600 11px var(--mono)}
+.mrow .r{color:var(--mute);font-size:11.5px;text-align:right}
+.sc{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.sc .t{font-weight:800;font-size:17px}
+.sc .s{font:800 24px var(--mono)}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font:700 10.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;background:rgba(255,182,39,.16);color:var(--amber);margin-left:6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:4px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#tip{position:fixed;pointer-events:none;z-index:99;background:#05080FEE;border:1px solid var(--amber);border-radius:9px;padding:8px 11px;font-size:12px;max-width:290px;opacity:0;transform:translateY(4px);transition:opacity .08s;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#tip b{color:var(--amber)} #tip.on{opacity:1;transform:none}
+footer{color:var(--dim);font-size:12px;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
+footer b{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="none" stroke="#27D3F0" stroke-width="2" opacity=".5"/><circle cx="30" cy="30" r="19" fill="none" stroke="#FFB627" stroke-width="2" stroke-dasharray="3 4"/><circle cx="30" cy="30" r="8" fill="#FF3D7F"/><path d="M24 26c4 2 8 2 12 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/></svg>
+    <div><h1>IPL <b>LENS</b></h1><div class="tag">Every ball of every season, turned into a story. Drag across the timeline to change the era.</div></div>
+  </div>
+  <div class="hstats" id="hstats"></div>
+</header>
+
+<div class="timeline">
+  <div class="tl-head"><span class="lab">Era</span><span class="sel" id="selLabel"></span><div class="presets" id="presets"></div></div>
+  <div class="pills" id="pills"></div>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="overview" class="on">Evolution</button>
+  <button data-tab="teams">Teams</button>
+  <button data-tab="players">Players</button>
+  <button data-tab="grounds">Grounds &amp; Toss</button>
+  <button data-tab="lab">Match Lab</button>
+</nav>
+
+<!-- ============ EVOLUTION ============ -->
+<section class="view on" id="v-overview">
+  <div class="kpis" id="kpis"></div>
+  <div class="card mt">
+    <div class="kicker">The heartbeat of the IPL</div>
+    <h3>Runs per over, every season</h3>
+    <div class="sub">Each ridge is one season: the height is the average runs scored in that over of an innings. The powerplay hump keeps rising and the death-over peak keeps climbing. <b>Click a ridge to zoom into that season.</b></div>
+    <div id="ridge"></div>
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><div class="kicker">Six revolution</div><h3>Sixes per match</h3><div class="sub" id="sixSub"></div><div id="sixes"></div></div>
+    <div class="card"><div class="kicker">Three phases</div><h3>Run rate by phase</h3><div class="sub">Runs per over in the powerplay (1-6), middle (7-15) and death (16-20).</div><div id="phases"></div></div>
+  </div>
+  <div class="card mt"><div class="kicker">Hall of champions</div><h3>Winners, runners-up and cap holders</h3><div class="sub">Coloured dot = team of the Orange Cap (most runs) and Purple Cap (most wickets) winner. Seasons outside your selected era are dimmed.</div><div class="strip" id="champs"></div></div>
+  <div class="card mt"><div class="kicker">Key findings</div><h3>What the data says</h3><div class="sub">Computed by the Python pipeline. Findings compare fixed periods (first three vs last three seasons and so on), so they do not change with the timeline.</div><div class="ins" id="insights"></div></div>
+</section>
+
+<!-- ============ TEAMS ============ -->
+<section class="view" id="v-teams">
+  <div class="card">
+    <div class="kicker">Dynasty grid</div><h3>League position, every team, every season</h3>
+    <div class="sub">Brighter = higher in the table. Ring = reached the playoffs. Star = champion. <b>Click a row to open that team.</b></div>
+    <div id="dyn"></div>
+  </div>
+  <div class="card mt"><div class="chips" id="teamChips"></div></div>
+  <div id="teamBody"></div>
+</section>
+
+<!-- ============ PLAYERS ============ -->
+<section class="view" id="v-players">
+  <div class="card">
+    <div class="ctl">
+      <label>Leaderboard</label>
+      <select id="role"><option value="bat">Batters</option><option value="bowl">Bowlers</option></select>
+      <select id="metric"></select>
+      <label>Min balls</label><input type="range" id="minb" min="30" max="1500" step="10"><span id="minbv" style="font:700 12px var(--mono);color:var(--amber)"></span>
+    </div>
+    <div class="grid g2"><div id="lbL"></div><div id="lbR"></div></div>
+    <div class="note">Only players with at least the minimum number of balls (batters: balls faced, bowlers: balls bowled) in your selected era qualify for rate stats such as strike rate and economy.</div>
+  </div>
+  <div class="card mt">
+    <div class="kicker">Player card</div>
+    <div class="ctl"><label>Search a player</label><input type="search" id="plSearch" list="plList" placeholder="e.g. V Kohli, JJ Bumrah" size="26"><datalist id="plList"></datalist>
+      <div class="chips" id="plMode"></div></div>
+    <div id="plCard"></div>
+  </div>
+  <div class="card mt">
+    <div class="kicker">Batter map</div><h3 id="mapTitle">Strike rate vs average</h3>
+    <div class="sub" id="mapSub"></div>
+    <div id="pmap"></div>
+  </div>
+</section>
+
+<!-- ============ GROUNDS ============ -->
+<section class="view" id="v-grounds">
+  <div class="grid g32">
+    <div class="card"><div class="kicker">Venue map</div><h3>Where do runs flow, and who wins chasing?</h3>
+      <div class="sub">Each bubble is a ground (size = matches). Right = higher first-innings scores. Up = chasing sides win more often.</div>
+      <div class="ctl"><label>Min matches</label><input type="range" id="minv" min="1" max="40" value="8"><span id="minvv" style="font:700 12px var(--mono);color:var(--amber)"></span></div>
+      <div id="vmap"></div></div>
+    <div class="card"><div class="kicker">Chasing</div><h3>Chase success by target</h3><div class="sub">Share of chases won, grouped by the first-innings total. D/L matches excluded.</div><div id="chase"></div>
+      <div class="kicker mt">Toss</div><h3>Toss and chasing over time</h3><div id="toss"></div></div>
+  </div>
+  <div class="card mt"><div class="kicker">Ground table</div><h3>All venues in your era</h3><div id="vtable"></div></div>
+  <div class="card mt"><div class="kicker">Powerplay power</div><h3>Does a fast start build a big total?</h3><div class="sub" id="ppSub"></div><div id="ppmap"></div></div>
+</section>
+
+<!-- ============ MATCH LAB ============ -->
+<section class="view" id="v-lab">
+  <div class="grid g23">
+    <div class="card">
+      <div class="ctl"><label>Team</label><select id="mTeam"></select>
+        <label>Stage</label><select id="mStage"><option value="">All</option><option value="L">League</option><option value="P">Playoffs</option><option value="F">Finals</option></select></div>
+      <div class="ctl"><label>Sort</label>
+        <select id="mSort"><option value="date">Newest first</option><option value="close">Closest finishes</option><option value="high">Highest totals</option><option value="big">Biggest wins by runs</option><option value="low">Lowest totals</option></select></div>
+      <div class="list" id="mList"></div>
+      <div class="note" id="mCount"></div>
+    </div>
+    <div class="card" id="mDetail"></div>
+  </div>
+</section>
+
+<footer>
+  <b>Data:</b> ball-by-ball records from Cricsheet (open data, ODC-By licence), 2008 to 2026, cleaned and modelled in Python with pandas. Franchise renames are merged (Delhi Daredevils = Delhi Capitals, Kings XI Punjab = Punjab Kings, Royal Challengers Bangalore = Bengaluru). Super overs are excluded from every batting, bowling and run-rate figure. Player names use Cricsheet's short form.<br>
+  <b>Definitions:</b> strike rate = runs per 100 balls faced (wides excluded). Economy = runs conceded per over (byes and leg-byes excluded). Bowler wickets exclude run-outs. Powerplay = overs 1-6, middle 7-15, death 16-20. League position is calculated from points then approximate net run rate, so it can differ from the official table on ties; playoff qualification is taken from the actual fixtures. The Cricsheet file for 2008 is missing one league match.<br>
+  <b>Built with:</b> Python (pandas, numpy) for the pipeline and a hand-coded SVG/JavaScript front end. No external libraries, so this file works offline.
+</footer>
+</div>
+<div id="tip"></div>
+
+<script id="payload" type="application/json">__DATA__</script>
+<script>
+"use strict";
+/* ============================================================ data */
+const D = JSON.parse(document.getElementById('payload').textContent);
+const T = D.teams, TEAMS = D.teams, P = D.players, V = D.venues, SEAS = D.seasons, S0 = SEAS[0].s, S1 = SEAS[SEAS.length-1].s;
+const obj = t => t.rows.map(r => { const o = {}; t.cols.forEach((c,i) => o[c] = r[i]); return o; });
+const BAT = obj(D.bat), BOWL = obj(D.bowl), TS = obj(D.teamSeason), TP = obj(D.teamPhase);
+const SBY = {}; SEAS.forEach(s => SBY[s.s] = s);
+const MATCHES = D.matches;
+const MU_BAT = {}, MU_BOWL = {};
+D.matchups.forEach(r => { (MU_BAT[r[0]] ||= []).push(r); (MU_BOWL[r[1]] ||= []).push(r); });
+const PIDX = {}; P.forEach((p,i) => PIDX[p] = i);
+
+/* ============================================================ helpers */
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d=0) => (n==null||!isFinite(n)) ? '-' : n.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const lin = (d0,d1,r0,r1) => x => r0 + (x-d0)*(r1-r0)/((d1-d0)||1);
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+const sum = (a, f=x=>x) => a.reduce((s,x) => s + f(x), 0);
+const tp = h => `data-tip="${esc(h)}"`;
+const inR = s => s >= state.from && s <= state.to;
+const nSeasons = () => state.to - state.from + 1;
+const tcol = i => T[i].c;
+const short = i => T[i].s;
+const chipDot = i => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${tcol(i)};margin-right:5px"></i>`;
+function seasonColor(s){
+  const st = [[39,211,240],[255,182,39],[255,61,127]], t = (s-S0)/(S1-S0), k = t<.5 ? 0 : 1, u = t<.5 ? t*2 : (t-.5)*2;
+  const a = st[k], b = st[k+1]; return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*u)).join(',')})`;
+}
+function smooth(pts){
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[i-1]||pts[i], p1=pts[i], p2=pts[i+1], p3=pts[i+2]||p2;
+    d += `C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function hexDist(a,b){ const f=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); const x=f(a),y=f(b); return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]); }
+const SHOT = /[?&]shot\b/.test(location.search); if(SHOT) document.documentElement.classList.add('shot');
+const state = { from:S0, to:S1, tab:'overview', team:0, role:'bat', metric:'runs', minb:null, pl:null, plMode:null, match:null };
+
+/* ============================================================ tooltip + events */
+const tip = $('#tip');
+document.addEventListener('mousemove', e => {
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if(!el){ tip.classList.remove('on'); return; }
+  tip.innerHTML = el.getAttribute('data-tip'); tip.classList.add('on');
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if(x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if(y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+});
+document.addEventListener('mouseleave', () => tip.classList.remove('on'));
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if(!el) return;
+  const v = el.dataset.v, a = el.dataset.act;
+  if(a === 'season'){ state.from = state.to = +v; update(); }
+  else if(a === 'team'){ state.team = +v; setTab('teams'); }
+  else if(a === 'player'){ openPlayer(+v); }
+  else if(a === 'teamchip'){ state.team = +v; renderTeams(); }
+  else if(a === 'match'){ state.match = +v; renderLab(); }
+  else if(a === 'mode'){ state.plMode = v; renderPlayerCard(); }
+});
+
+/* ============================================================ timeline */
+function buildTimeline(){
+  $('#pills').innerHTML = SEAS.map(s => `<div class="pill" data-s="${s.s}" ${tp(`<b>${s.s}</b><br>Champion: ${esc(T[s.champ].n)}<br>Orange Cap: ${esc(s.orange[0])} (${s.orange[1]})<br>Purple Cap: ${esc(s.purple[0])} (${s.purple[1]})`)}>${String(s.s).slice(2)}<i style="background:${tcol(s.champ)}"></i></div>`).join('');
+  const presets = [['All',S0,S1],['2008-12',2008,2012],['2013-17',2013,2017],['2018-22',2018,2022],['2023-26',2023,S1]];
+  $('#presets').innerHTML = presets.map(p => `<button class="btn" data-from="${p[1]}" data-to="${p[2]}">${p[0]}</button>`).join('');
+  $('#presets').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; state.from=+b.dataset.from; state.to=+b.dataset.to; update(); });
+  let anchor = null;
+  const pills = $('#pills');
+  const seasonAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); const p = el && el.closest('.pill'); return p ? +p.dataset.s : null; };
+  pills.addEventListener('pointerdown', e => { const s = seasonAt(e); if(s==null) return; anchor = e.shiftKey ? state.from : s; if(e.shiftKey){ state.from = Math.min(anchor,s); state.to = Math.max(anchor,s);} else { state.from = state.to = s; } paintTimeline(); });
+  pills.addEventListener('pointermove', e => { if(anchor==null) return; const s = seasonAt(e); if(s==null) return; state.from = Math.min(anchor,s); state.to = Math.max(anchor,s); paintTimeline(); });
+  const end = () => { if(anchor!=null){ anchor = null; update(); } };
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+}
+function paintTimeline(){
+  $$('.pill').forEach(p => p.classList.toggle('in', inR(+p.dataset.s)));
+  $$('#presets .btn').forEach(b => b.classList.toggle('on', +b.dataset.from===state.from && +b.dataset.to===state.to));
+  $('#selLabel').textContent = state.from===state.to ? `${state.from} season` : `${state.from} to ${state.to}  (${nSeasons()} seasons)`;
+}
+
+/* ============================================================ view: Evolution */
+function rangeSeasons(){ return SEAS.filter(s => inR(s.s)); }
+function agg(list){
+  const m = sum(list, s=>s.matches), runs = sum(list, s=>s.runs), balls = sum(list, s=>s.runs/s.rr*6);
+  return { m, runs, six: sum(list, s=>s.six), a1: sum(list, s=>s.a1*s.matches)/m, rr: runs/balls*6, dot: sum(list, s=>s.dot*s.runs/s.rr*6)/balls, s200: sum(list, s=>s.s200), spm: sum(list, s=>s.six)/m };
+}
+function spark(key, w=150, h=30){
+  const vals = SEAS.map(s => s[key]); const x = lin(0, vals.length-1, 2, w-2), y = lin(Math.min(...vals), Math.max(...vals), h-3, 3);
+  const pts = vals.map((v,i) => [x(i), y(v)]);
+  const inr = SEAS.map((s,i) => inR(s.s) ? pts[i] : null).filter(Boolean);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${smooth(pts)}" fill="none" stroke="#3a4a6b" stroke-width="1.5"/>${inr.length>1?`<path d="${smooth(inr)}" fill="none" stroke="#FFB627" stroke-width="2.2"/>`:''}${inr.length?`<circle cx="${inr[inr.length-1][0]}" cy="${inr[inr.length-1][1]}" r="3" fill="#FFB627"/>`:''}</svg>`;
+}
+let lastK = {};
+function countTo(el, to, d=0, key){
+  if(SHOT){ el.textContent = fmt(to, d); lastK[key] = to; return; }
+  const from = lastK[key] ?? 0; lastK[key] = to; const t0 = performance.now();
+  (function f(t){ const u = clamp((t-t0)/500,0,1), e = 1-Math.pow(1-u,3); el.textContent = fmt(from + (to-from)*e, d); if(u<1) requestAnimationFrame(f); })(t0);
+}
+function renderKPIs(){
+  const a = agg(rangeSeasons()), all = agg(SEAS);
+  const items = [
+    ['Matches', a.m, 0, null, null, 'matches'],
+    ['Runs', a.runs, 0, null, null, 'runs'],
+    ['Sixes', a.six, 0, a.spm, all.spm, 'spm', 'per match', 1],
+    ['Avg 1st innings', a.a1, 0, a.a1, all.a1, 'a1'],
+    ['Run rate', a.rr, 2, a.rr, all.rr, 'rr'],
+    ['Dot balls %', a.dot, 1, a.dot, all.dot, 'dot', '', 1, true],
+  ];
+  $('#kpis').innerHTML = items.map((k,i) => {
+    let d = '', cls = '';
+    if(k[3]!=null){ const diff = k[3]-k[4]; const good = k[8] ? diff<0 : diff>0; cls = Math.abs(diff) < 1e-9 ? '' : (good ? 'up' : 'dn'); d = state.from===S0&&state.to===S1 ? `all-time ${k[6]?fmt(k[3],1)+' '+k[6]:''}` : `${diff>0?'+':''}${fmt(diff,k[7]??(k[2]||1))} vs all-time`; }
+    else d = `${nSeasons()} season${nSeasons()>1?'s':''}`;
+    return `<div class="kpi"><div class="l">${k[0]}</div><div class="v" data-k="${i}">0</div><div class="d ${cls}">${d}</div>${spark(k[5]==='matches'?'matches':k[5]==='runs'?'runs':k[5])}</div>`;
+  }).join('');
+  items.forEach((k,i) => countTo($(`[data-k="${i}"]`), k[1], k[2], 'k'+i));
+}
+function renderRidge(){
+  const el = $('#ridge'), w = el.clientWidth || 900;
+  const L = 48, R = 84, top = 40, rowH = Math.max(19, Math.min(26, w/46)), amp = rowH*3.1, n = SEAS.length;
+  const H = top + (n-1)*rowH + amp + 34;
+  const all = SEAS.flatMap(s => D.overs[s.s].map(o => o[0])), ymax = Math.max(...all)*1.02, ymin = Math.min(...all)*.86;
+  const x = lin(0,19,L,w-R), band = (a,b,c,l) => `<rect x="${x(a-.5)}" y="${top-26}" width="${x(b+.5)-x(a-.5)}" height="${H-top+14}" fill="${c}" opacity=".055"/><text x="${(x(a-.5)+x(b+.5))/2}" y="${top-12}" text-anchor="middle" style="letter-spacing:.14em;text-transform:uppercase;font-size:10px">${l}</text>`;
+  let s = `<svg class="auto" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}">`;
+  s += band(0,5,'#27D3F0','Powerplay') + band(6,14,'#FFFFFF','Middle overs') + band(15,19,'#FF3D7F','Death');
+  for(let k=0;k<20;k++) s += `<text x="${x(k)}" y="${H-8}" text-anchor="middle" style="font-size:10px">${k+1}</text>`;
+  s += `<text x="${L-8}" y="${H-8}" text-anchor="end" style="font-size:10px">over</text>`;
+  SEAS.forEach((se,i) => {
+    const base = top + amp + i*rowH, o = D.overs[se.s], col = seasonColor(se.s), on = inR(se.s);
+    const pts = o.map((v,k) => [x(k), base - (v[0]-ymin)/(ymax-ymin)*amp]);
+    const d = smooth(pts);
+    s += `<g opacity="${on?1:.3}"><path d="${d}L${x(19)},${base}L${x(0)},${base}Z" fill="#060A13" stroke="none"/><path d="${d}L${x(19)},${base}L${x(0)},${base}Z" fill="${col}" fill-opacity=".30"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${on?1.9:1.2}"/>`;
+    s += `<text x="${L-10}" y="${base}" text-anchor="end" style="font:700 11px var(--mono);fill:${on?col:'#5D6B88'}">${se.s}</text>`;
+    s += `<text x="${w-R+12}" y="${base}" style="font:600 10.5px var(--mono)">${fmt(se.rr,2)} rpo</text></g>`;
+    o.forEach((v,k) => { s += `<rect class="hit" x="${x(k)-(x(1)-x(0))/2}" y="${base-amp}" width="${x(1)-x(0)}" height="${rowH}" data-act="season" data-v="${se.s}" ${tp(`<b>${se.s}, over ${k+1}</b><br>${fmt(v[0],2)} runs per innings<br>${fmt(v[1],2)} wickets per innings`)}/>`; });
+  });
+  el.innerHTML = s + '</svg>';
+}
+function niceScale(max){ // round axis: returns {top, step}
+  const raw = max/4, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw/p, step = (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;
+  return {top: step*Math.ceil(max/step - 1e-9), step};
+}
+const vshort = n => n.split(',')[0].replace(/^Dubai.*/,'Dubai').replace(/^Himachal.*/,'Dharamsala').replace(/ (Cricket )?(Stadium|Ground)\b.*$/,'').replace(/^Dr (DY Patil).*/,'DY Patil').replace(/^Punjab Cricket.*/,'Mohali').replace(/^Rajiv Gandhi.*/,'Uppal').replace(/^Maharashtra.*/,'Pune MCA').slice(0,18);
+function ticksFor(a, b, n=7){
+  const raw = (b-a)/n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw/p, step = (f<=1?1:f<=2?2:f<=5?5:10)*p, out = [];
+  for(let v=Math.ceil(a/step-1e-9)*step; v<=b+1e-9; v+=step) out.push(+v.toFixed(6));
+  out.step = step; return out;
+}
+function grid(x, y, x0, x1, y0, y1, L, R, T, H, B, w, ySuf=''){
+  let s = ''; const ty = ticksFor(y0,y1), dy = ty.step%1 ? 1 : 0;
+  ticksFor(x0,x1).forEach(v => s += `<line class="ax" x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H-B}" opacity=".5"/><text x="${x(v)}" y="${H-B+15}" text-anchor="middle">${fmt(v,0)}</text>`);
+  ty.forEach(v => s += `<line class="ax" x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" opacity=".5"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${fmt(v,dy)}${ySuf}</text>`);
+  return s;
+}
+function labels(items, style){ // greedy: draw a label only if it does not collide with one already placed
+  const boxes = []; let s = '';
+  items.forEach(it => { const wd = it.t.length*6.2+4, b = {x0:it.x-wd/2, x1:it.x+wd/2, y0:it.y-11, y1:it.y+3};
+    if(boxes.some(q => !(b.x1<q.x0 || b.x0>q.x1 || b.y1<q.y0 || b.y0>q.y1))) return;
+    boxes.push(b); s += `<text x="${it.x}" y="${it.y}" text-anchor="middle" style="${style}">${esc(it.t)}</text>`; });
+  return s;
+}
+function barChart(el, data, opt){ // data: [{x,label,v,col,on,tip}]
+  const w = el.clientWidth || 500, h = opt.h || 250, L = 38, R = 8, T = 16, B = 26;
+  const ns = opt.ymax ? {top:opt.ymax, step:opt.ymax/4} : niceScale(Math.max(...data.map(d => d.v))), ymax = ns.top, dd = opt.d || (ns.step%1 ? 1 : 0), y = lin(0, ymax, h-B, T), bw = (w-L-R)/data.length;
+  let s = `<svg class="auto" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`;
+  for(let v=0; v<=ymax+1e-9; v+=ns.step){ s += `<line class="ax" x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${fmt(v,dd)}</text>`; }
+  data.forEach((d,i) => { const bx = L + i*bw + bw*.14, bww = bw*.72; s += `<rect x="${bx}" y="${y(d.v)}" width="${bww}" height="${h-B-y(d.v)}" rx="3" fill="${d.col}" opacity="${d.on?1:.28}" ${tp(d.tip)}/>`;
+    s += `<text x="${bx+bww/2}" y="${h-9}" text-anchor="middle" style="font-size:${bw<22?9:10.5}px;fill:${d.on?'#E9EEF8':'#5D6B88'}">${bw<22?String(d.label).slice(2):d.label}</text>`; });
+  return s + '</svg>';
+}
+function renderSixes(){
+  const r = agg(rangeSeasons()), first = SEAS[0], last = SEAS[SEAS.length-1];
+  $('#sixSub').innerHTML = `<b>${fmt(first.spm,1)}</b> a match in ${first.s} to <b>${fmt(last.spm,1)}</b> in ${last.s}. Your era: <b>${fmt(r.spm,1)}</b>.`;
+  $('#sixes').innerHTML = barChart($('#sixes'), SEAS.map(s => ({label:s.s, v:s.spm, col:seasonColor(s.s), on:inR(s.s), tip:`<b>${s.s}</b><br>${fmt(s.spm,1)} sixes per match<br>${fmt(s.fpm,1)} fours per match<br>${s.six} sixes in ${s.matches} matches`})), {h:250, d:0});
+}
+function lineChart(el, series, opt){ // series:[{name,col,pts:[[x,y]],dash}]
+  const w = el.clientWidth || 500, h = opt.h || 250, L = opt.L||38, R = opt.R||16, T = 14, B = 26;
+  const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1]));
+  const x0 = opt.x0 ?? Math.min(...xs), x1 = opt.x1 ?? Math.max(...xs), y0 = opt.y0 ?? Math.min(...ys)*.95, y1 = opt.y1 ?? Math.max(...ys)*1.05;
+  const x = lin(x0,x1,L,w-R), y = lin(y0,y1,h-B,T);
+  let s = `<svg class="auto" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`;
+  if(opt.band && !(opt.band[0] <= x0 && opt.band[1] >= x1)) s += `<rect x="${x(opt.band[0])}" y="${T}" width="${x(opt.band[1])-x(opt.band[0])}" height="${h-B-T}" fill="#FFB627" opacity=".08"/>`;
+  for(let i=0;i<=4;i++){ const v = y0+(y1-y0)*i/4; s += `<line class="ax" x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${fmt(v,opt.d||0)}</text>`; }
+  (opt.xt || []).forEach(v => s += `<text x="${x(v)}" y="${h-9}" text-anchor="middle">${v}</text>`);
+  series.forEach(se => {
+    s += `<path d="${smooth(se.pts.map(p => [x(p[0]), y(p[1])]))}" fill="none" stroke="${se.col}" stroke-width="2.4" ${se.dash?`stroke-dasharray="${se.dash}"`:''}/>`;
+    se.pts.forEach(p => s += `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${opt.band && p[0]>=opt.band[0] && p[0]<=opt.band[1] ? 3.6 : 2.4}" fill="${se.col}" ${tp(`<b>${p[0]}</b><br>${esc(se.name)}: ${fmt(p[1],opt.d||0)}${opt.unit||''}`)}/>`);
+  });
+  return s + '</svg>';
+}
+function renderPhases(){
+  const ser = [['rrp','Powerplay','#27D3F0'],['rrm','Middle','#E9EEF8'],['rrd','Death','#FF3D7F']].map(([k,n,c]) => ({name:n, col:c, pts:SEAS.map(s => [s.s, s[k]])}));
+  $('#phases').innerHTML = lineChart($('#phases'), ser, {h:250, d:1, y0:5.5, y1:12, x0:S0, x1:S1, xt:[2008,2012,2016,2020,2024], band:[state.from,state.to], unit:' rpo'})
+    + `<div class="legend">${ser.map(s => `<span><i style="background:${s.col}"></i>${s.name}</span>`).join('')}</div>`;
+}
+function renderChamps(){
+  $('#champs').innerHTML = SEAS.map(s => `<div class="champ ${inR(s.s)?'':'out'}" style="--c:${tcol(s.champ)}"><div class="y">${s.s}</div><div class="n">${esc(T[s.champ].n)}</div><div class="r">beat ${esc(T[s.ru].n)}</div>
+    <div class="cap"><em style="background:#FF8A1F"></em><span><b>${esc(s.orange[0])}</b> ${s.orange[1]} runs <span style="color:${tcol(s.orange[2])}">&#9679;</span></span></div>
+    <div class="cap"><em style="background:#A06CFF"></em><span><b>${esc(s.purple[0])}</b> ${s.purple[1]} wkts <span style="color:${tcol(s.purple[2])}">&#9679;</span></span></div></div>`).join('');
+}
+function renderInsights(){
+  $('#insights').innerHTML = D.insights.map(i => `<div class="insc"><div class="kicker">${esc(i.tag)}</div><div class="big">${esc(i.big)}</div><div class="u">${esc(i.unit)}</div><h4>${esc(i.head)}</h4><p>${esc(i.body)}</p></div>`).join('');
+}
+
+/* ============================================================ view: Teams */
+function teamAgg(ti){
+  const rows = TS.filter(r => r.ti===ti && inR(r.season));
+  if(!rows.length) return null;
+  const g = { seasons: rows.length, m: sum(rows,r=>r.m_all), w: sum(rows,r=>r.w_all), titles: sum(rows,r=>r.champion), po: sum(rows,r=>r.playoff), pos: sum(rows,r=>r.pos)/rows.length, best: Math.min(...rows.map(r=>r.pos)) };
+  return g;
+}
+function renderDynasty(){
+  const el = $('#dyn'), w = el.clientWidth || 900, L = 52, R = 10, top = 22;
+  const order = T.map((t,i)=>i).filter(i => TS.some(r => r.ti===i)).sort((a,b) => sum(TS.filter(r=>r.ti===b),r=>r.champion*100+r.playoff*3+1) - sum(TS.filter(r=>r.ti===a),r=>r.champion*100+r.playoff*3+1));
+  const cw = (w-L-R)/SEAS.length, rh = Math.min(26, cw*1.05), H = top + order.length*rh + 8;
+  const maxpos = 10, col = lin(1, maxpos, 1, .12);
+  let s = `<svg class="auto" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}">`;
+  SEAS.forEach((se,j) => s += `<text x="${L+j*cw+cw/2}" y="${top-8}" text-anchor="middle" style="font:700 10px var(--mono);fill:${inR(se.s)?'#FFB627':'#5D6B88'}">${String(se.s).slice(2)}</text>`);
+  order.forEach((ti,i) => {
+    const y = top + i*rh;
+    s += `<text x="${L-8}" y="${y+rh/2+4}" text-anchor="end" style="font:700 11px var(--sans);fill:${state.team===ti?tcol(ti):'#8D9BB8'}">${T[ti].s}</text>`;
+    s += `<rect x="0" y="${y}" width="${w}" height="${rh}" fill="transparent" class="hit" data-act="team" data-v="${ti}"/>`;
+    SEAS.forEach((se,j) => {
+      const r = TS.find(q => q.ti===ti && q.season===se.s); if(!r) return;
+      const x = L + j*cw, a = clamp(col(r.pos),.12,1), dim = inR(se.s) ? 1 : .35;
+      s += `<rect x="${x+1}" y="${y+1}" width="${cw-2}" height="${rh-2}" rx="4" fill="${tcol(ti)}" fill-opacity="${a*dim}" ${r.playoff?`stroke="#fff" stroke-width="1.6"`:''} data-act="team" data-v="${ti}" ${tp(`<b>${esc(T[ti].n)} ${se.s}</b><br>Position ${r.pos} of ${se.teams}<br>${r.won}W ${r.lost}L${r.nr?` ${r.nr}NR`:''}, ${r.points} pts<br>${r.champion?'Champion':r.playoff?'Reached playoffs':'Missed playoffs'}`)} style="cursor:pointer"/>`;
+      s += `<text x="${x+cw/2}" y="${y+rh/2+4}" text-anchor="middle" style="font:800 ${cw<30?9:10.5}px var(--mono);fill:${a>.5?'#05080f':'#E9EEF8'};pointer-events:none;opacity:${dim}">${r.champion?'&#9733;':r.pos}</text>`;
+    });
+  });
+  el.innerHTML = s + '</svg>';
+}
+function phaseIdx(ti){ // batting rr & bowling econ per phase in range; ti null = league
+  const rows = TP.filter(r => inR(r.season) && (ti==null || r.ti===ti)), out = [];
+  for(let p=0;p<3;p++){ const q = rows.filter(r => r.ph===p); out.push({ bat: sum(q,r=>r.bat_r)/sum(q,r=>r.bat_b)*6, bowl: sum(q,r=>r.bowl_r)/sum(q,r=>r.bowl_b)*6, wk: sum(q,r=>r.bowl_w)/sum(q,r=>r.bowl_b)*6 , six: sum(q,r=>r.sixes)}); }
+  return out;
+}
+function renderRadar(ti){
+  const lg = phaseIdx(null), tm = phaseIdx(ti), names = ['Powerplay bat','Middle bat','Death bat','Powerplay bowl','Middle bowl','Death bowl'];
+  const vals = [...tm.map((p,i) => p.bat/lg[i].bat), ...tm.map((p,i) => lg[i].bowl/p.bowl)];
+  const raw = [...tm.map(p => fmt(p.bat,2)+' rpo'), ...tm.map(p => fmt(p.bowl,2)+' econ')];
+  const w = 440, h = 350, cx = w/2, cy = h/2+2, rad = 125, r = lin(.88,1.12,0,rad);
+  const ang = i => -Math.PI/2 + i*Math.PI*2/6, pt = (i,v) => [cx+Math.cos(ang(i))*r(clamp(v,.88,1.12)), cy+Math.sin(ang(i))*r(clamp(v,.88,1.12))];
+  let s = `<svg class="auto" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="max-width:${w}px;margin:auto">`;
+  [.94,1,1.06,1.12].forEach(v => s += `<polygon points="${[0,1,2,3,4,5].map(i => pt(i,v).join(',')).join(' ')}" fill="none" stroke="${v===1?'#8D9BB8':'rgba(150,170,210,.14)'}" stroke-dasharray="${v===1?'4 3':''}"/>`);
+  for(let i=0;i<6;i++){ const e = pt(i,1.12), l = pt(i,1.18); s += `<line class="ax" x1="${cx}" y1="${cy}" x2="${e[0]}" y2="${e[1]}"/><text x="${l[0]}" y="${l[1]+3}" text-anchor="middle" style="font-size:10.5px">${names[i]}</text>`; }
+  const poly = vals.map((v,i) => pt(i,v));
+  s += `<polygon points="${poly.map(p=>p.join(',')).join(' ')}" fill="${tcol(ti)}" fill-opacity=".28" stroke="${tcol(ti)}" stroke-width="2.4"/>`;
+  poly.forEach((p,i) => s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${tcol(ti)}" ${tp(`<b>${names[i]}</b><br>${raw[i]}<br>${fmt((vals[i]-1)*100,1)}% vs league average`)}/>`);
+  return s + '</svg>';
+}
+function renderPath(ti){
+  const rows = TS.filter(r => r.ti===ti).sort((a,b) => a.season-b.season), el = $('#tmPath'), w = el.clientWidth || 600, h = 230, L = 34, R = 14, T = 16, B = 26;
+  const x = lin(S0,S1,L,w-R), y = lin(1,10.4,T,h-B);
+  let s = `<svg class="auto" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${state.from>S0||state.to<S1 ? `<rect x="${x(state.from-.4)}" y="${T-6}" width="${x(state.to+.4)-x(state.from-.4)}" height="${h-B-T+10}" fill="#FFB627" opacity=".08"/>` : ''}`;
+  for(let p=1;p<=10;p+=1) s += `<line class="ax" x1="${L}" x2="${w-R}" y1="${y(p)}" y2="${y(p)}" opacity="${p%2?1:.4}"/>` + (p%2||p===10 ? `<text x="${L-8}" y="${y(p)+3}" text-anchor="end">${p}</text>`:'');
+  s += `<line x1="${L}" x2="${w-R}" y1="${y(4.5)}" y2="${y(4.5)}" stroke="#35E08A" stroke-dasharray="3 4" opacity=".6"/><text x="${w-R}" y="${y(4.5)-4}" text-anchor="end" style="fill:#35E08A;font-size:10px">playoff line</text>`;
+  [2008,2012,2016,2020,2024].forEach(v => s += `<text x="${x(v)}" y="${h-8}" text-anchor="middle">${v}</text>`);
+  // split into contiguous runs so gaps (seasons not played) do not draw a line
+  let run = []; const runs = [];
+  rows.forEach(r => { if(run.length && r.season !== run[run.length-1].season+1){ runs.push(run); run = []; } run.push(r); }); if(run.length) runs.push(run);
+  runs.forEach(rn => { if(rn.length>1) s += `<path d="${rn.map((r,k) => (k?'L':'M')+x(r.season).toFixed(1)+','+y(r.pos).toFixed(1)).join('')}" fill="none" stroke="${tcol(ti)}" stroke-width="2.2" opacity=".7"/>`; });
+  rows.forEach(r => { s += `<circle cx="${x(r.season)}" cy="${y(r.pos)}" r="${r.champion?7:4.5}" fill="${r.champion?'#FFB627':tcol(ti)}" stroke="${r.playoff?'#fff':'none'}" stroke-width="1.6" ${tp(`<b>${r.season}</b><br>Position ${r.pos}, ${r.points} pts (${r.won}W ${r.lost}L)<br>${r.champion?'Champion':r.playoff?'Playoffs':'Missed playoffs'}`)}/>`;
+    if(r.champion) s += `<text x="${x(r.season)}" y="${y(r.pos)+3.5}" text-anchor="middle" style="fill:#1a1200;font-size:9px;pointer-events:none">&#9733;</text>`; });
+  return s + '</svg>';
+}
+function renderTeams(){
+  $('#teamChips').innerHTML = T.map((t,i) => TS.some(r => r.ti===i) ? `<span class="chip ${state.team===i?'on':''} ${t.a?'':'old'}" style="--c:${t.c}" data-act="teamchip" data-v="${i}"><i></i>${esc(t.n)}</span>` : '').join('');
+  renderDynasty();
+  const ti = state.team, g = teamAgg(ti), el = $('#teamBody');
+  if(!g){ el.innerHTML = `<div class="card mt"><h3 style="color:${tcol(ti)}">${esc(T[ti].n)}</h3><div class="sub">This franchise did not play in ${state.from===state.to?state.from:state.from+' to '+state.to}. Widen the era on the timeline.</div></div>`; return; }
+  const bf = D.batFirst.filter(r => r[1]===ti && inR(r[0])), f = k => { const q = bf.filter(r => r[2]===k); return [sum(q,r=>r[3]), sum(q,r=>r[4])]; };
+  const b1 = f(1), b0 = f(0), ph = phaseIdx(ti);
+  // head to head
+  const h = {}; D.h2h.filter(r => inR(r[0]) && (r[1]===ti||r[2]===ti)).forEach(r => { const o = r[1]===ti ? r[2] : r[1], w = r[1]===ti ? r[3] : r[4], l = r[1]===ti ? r[4] : r[3]; (h[o] ||= [0,0]); h[o][0]+=w; h[o][1]+=l; });
+  const hrows = Object.entries(h).sort((a,b) => (b[1][0]+b[1][1]) - (a[1][0]+a[1][1])).slice(0,12);
+  el.innerHTML = `
+  <div class="grid g23 mt">
+    <div class="card" style="border-top:4px solid ${tcol(ti)}">
+      <div class="kicker">${esc(short(ti))} in ${state.from===state.to?state.from:state.from+' to '+state.to}</div>
+      <h3 style="font-size:20px;text-transform:none;letter-spacing:0;color:${tcol(ti)}">${esc(T[ti].n)}</h3>
+      <div class="mini">
+        <div><span>Titles</span><b>${g.titles}</b></div><div><span>Playoffs</span><b>${g.po}/${g.seasons}</b></div>
+        <div><span>Win rate</span><b>${fmt(g.w/g.m*100,1)}%</b></div><div><span>Matches</span><b>${g.m}</b></div>
+        <div><span>Avg finish</span><b>${fmt(g.pos,1)}</b></div><div><span>Best finish</span><b>${g.best}</b></div>
+        <div><span>Bat first</span><b>${b1[0]?fmt(b1[1]/b1[0]*100,0)+'%':'-'}</b></div><div><span>Chasing</span><b>${b0[0]?fmt(b0[1]/b0[0]*100,0)+'%':'-'}</b></div>
+      </div>
+      <div class="note">Bat first / chasing = win rate in decided matches (${b1[0]} batting first, ${b0[0]} chasing).</div>
+      <div class="kicker mt">Team DNA</div>
+      <div class="sub">Ring = league average in this era. Further out = better (batting: higher run rate, bowling: lower economy).</div>
+      ${renderRadar(ti)}
+    </div>
+    <div>
+      <div class="card"><div class="kicker">Season path</div><h3>League position by season</h3><div class="sub">Gold star = title. White ring = made the playoffs. Shaded = your era.</div><div id="tmPath"></div></div>
+      <div class="card mt"><div class="kicker">Rivalries</div><h3>Head to head in your era</h3><div class="sub">Win share against each opponent.</div>
+        <div class="h2h">${hrows.map(([o,[w,l]]) => `<span style="color:${tcol(+o)};font-weight:700">${short(+o)}</span><div class="b" ${tp(`<b>${esc(short(ti))} vs ${esc(short(+o))}</b><br>${w} wins, ${l} losses`)}><i style="width:${w/(w+l)*100}%;background:${tcol(ti)}"></i></div><span style="font:700 12px var(--mono)">${w}-${l}</span>`).join('') || '<span class="note">No matches.</span>'}</div></div>
+    </div>
+  </div>`;
+  $('#tmPath').innerHTML = renderPath(ti);
+}
+
+/* ============================================================ view: Players */
+function aggBat(){
+  const m = new Map();
+  BAT.filter(r => inR(r.season)).forEach(r => {
+    let o = m.get(r.pi); if(!o){ o = {pi:r.pi, ti:r.ti, _ts:0, runs:0,balls:0,fours:0,sixes:0,outs:0,inns:0,f50:0,f100:0,ducks:0,hs:0,pp_r:0,pp_b:0,mid_r:0,mid_b:0,death_r:0,death_b:0}; m.set(r.pi,o); }
+    ['runs','balls','fours','sixes','outs','inns','f50','f100','ducks','pp_r','pp_b','mid_r','mid_b','death_r','death_b'].forEach(k => o[k] += r[k]);
+    o.hs = Math.max(o.hs, r.hs); if(r.runs >= o._ts){ o._ts = r.runs; o.ti = r.ti; }
+  });
+  return [...m.values()];
+}
+function aggBowl(){
+  const m = new Map();
+  BOWL.filter(r => inR(r.season)).forEach(r => {
+    let o = m.get(r.pi); if(!o){ o = {pi:r.pi, ti:r.ti, _tb:0, balls:0,runs:0,wkts:0,dots:0,inns:0,w4:0,sixes_c:0,fours_c:0,pp_b:0,pp_r:0,pp_w:0,mid_b:0,mid_r:0,mid_w:0,death_b:0,death_r:0,death_w:0}; m.set(r.pi,o); }
+    ['balls','runs','wkts','dots','inns','w4','sixes_c','fours_c','pp_b','pp_r','pp_w','mid_b','mid_r','mid_w','death_b','death_r','death_w'].forEach(k => o[k] += r[k]);
+    if(r.balls >= o._tb){ o._tb = r.balls; o.ti = r.ti; }
+  });
+  return [...m.values()];
+}
+const BM = {
+  runs:{l:'Most runs', f:p=>p.runs, d:0}, sixes:{l:'Most sixes', f:p=>p.sixes, d:0}, fours:{l:'Most fours', f:p=>p.fours, d:0},
+  f100:{l:'Most hundreds', f:p=>p.f100, d:0}, f50:{l:'Most fifties', f:p=>p.f50, d:0},
+  sr:{l:'Best strike rate', f:p=>p.balls?p.runs/p.balls*100:null, d:1, q:p=>p.balls>=state.minb},
+  avg:{l:'Best average', f:p=>p.outs?p.runs/p.outs:null, d:1, q:p=>p.balls>=state.minb && p.outs>=5},
+  dsr:{l:'Death-over strike rate', f:p=>p.death_b?p.death_r/p.death_b*100:null, d:1, q:p=>p.death_b>=state.minb/3},
+  psr:{l:'Powerplay strike rate', f:p=>p.pp_b?p.pp_r/p.pp_b*100:null, d:1, q:p=>p.pp_b>=state.minb/3},
+};
+const WM = {
+  wkts:{l:'Most wickets', f:p=>p.wkts, d:0}, w4:{l:'Most 4+ wicket hauls', f:p=>p.w4, d:0},
+  econ:{l:'Best economy', f:p=>p.balls?p.runs/p.balls*6:null, d:2, asc:true, q:p=>p.balls>=state.minb},
+  sr:{l:'Best strike rate (balls per wicket)', f:p=>p.wkts?p.balls/p.wkts:null, d:1, asc:true, q:p=>p.balls>=state.minb && p.wkts>=10},
+  dot:{l:'Highest dot-ball %', f:p=>p.balls?p.dots/p.balls*100:null, d:1, q:p=>p.balls>=state.minb},
+  dec:{l:'Death-over economy', f:p=>p.death_b?p.death_r/p.death_b*6:null, d:2, asc:true, q:p=>p.death_b>=state.minb/3},
+  ppw:{l:'Most powerplay wickets', f:p=>p.pp_w, d:0},
+};
+function defaultMinBalls(){ return state.role==='bat' ? clamp(60+40*nSeasons(), 60, 800) : clamp(60+35*nSeasons(), 60, 700); }
+function leaderRows(list, cfg){
+  return list.filter(p => cfg.f(p)!=null && (!cfg.q || cfg.q(p))).sort((a,b) => cfg.asc ? cfg.f(a)-cfg.f(b) : cfg.f(b)-cfg.f(a)).slice(0,20);
+}
+function lbTable(rows, cfg, scale){
+  if(!rows.length) return '<div class="note">No qualifying players. Lower the minimum balls.</div>';
+  const vals = rows.map(p => cfg.f(p)), mx = scale.mx, mn = scale.mn;
+  return `<table class="lb">${rows.map((p,i) => {
+    const v = vals[i], wdt = cfg.asc ? clamp(100*(mx-v)/(mx-mn||1)*.85+15,15,100) : v/mx*100;
+    return `<tr><td class="rk">${i+1}</td><td class="nm"><a data-act="player" data-v="${p.pi}">${esc(P[p.pi])}</a><span class="tm" style="color:${tcol(p.ti)}">${short(p.ti)}</span></td><td class="br"><div class="bar" style="width:${wdt}%;--c:${tcol(p.ti)}"></div></td><td class="vl">${fmt(v,cfg.d)}</td></tr>`;
+  }).join('')}</table>`;
+}
+function renderPlayers(){
+  const role = state.role, cfgs = role==='bat' ? BM : WM;
+  if(!cfgs[state.metric]) state.metric = role==='bat' ? 'runs' : 'wkts';
+  if(state.minb==null) state.minb = defaultMinBalls();
+  $('#role').value = role;
+  $('#metric').innerHTML = Object.entries(cfgs).map(([k,c]) => `<option value="${k}" ${k===state.metric?'selected':''}>${c.l}</option>`).join('');
+  $('#minb').value = state.minb; $('#minbv').textContent = state.minb;
+  const list = role==='bat' ? aggBat() : aggBowl(), cfg = cfgs[state.metric];
+  const rows = leaderRows(list, cfg);
+  const all = rows.map(p => cfg.f(p)), sc = {mx: Math.max(...all.map(Math.abs), 1e-9), mn: Math.min(...all)};
+  $('#lbL').innerHTML = lbTable(rows.slice(0,10), cfg, sc);
+  $('#lbR').innerHTML = lbTable(rows.slice(10,20), cfg, sc).replace(/<td class="rk">(\d+)<\/td>/g, (m,n) => `<td class="rk">${+n+10}</td>`);
+  renderPlayerCard(); renderPMap();
+}
+function openPlayer(pi){
+  state.pl = pi; state.plMode = null; $('#plSearch').value = P[pi];
+  if(state.tab !== 'players') setTab('players'); else renderPlayerCard();
+  $('#plCard').scrollIntoView({behavior:'smooth', block:'center'});
+}
+function seasonBars(el, vals, col, label, d=0){
+  const w = el.clientWidth || 400;
+  return barChart({clientWidth:w}, vals.map(v => ({label:v.s, v:v.v, col, on:inR(v.s), tip:`<b>${v.s}</b><br>${label}: ${fmt(v.v,d)}${v.extra?'<br>'+v.extra:''}`})), {h:170, d});
+}
+function matchupTable(rows, cols, title, note){
+  if(!rows.length) return '';
+  return `<div class="kicker" style="margin-top:12px">${title}</div><table class="mt2"><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${rows.map(r => `<tr>${cols.map((c,i) => i===0 ? `<td><a data-act="player" data-v="${r.o}" style="cursor:pointer;color:var(--text)">${esc(P[r.o])}</a></td>` : `<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</table><div class="note">${note}</div>`;
+}
+function renderPlayerCard(){
+  if(state.pl==null){ const top = aggBat().sort((a,b) => b.runs-a.runs)[0]; state.pl = top ? top.pi : 0; $('#plSearch').value = P[state.pl]; }
+  const pi = state.pl, el = $('#plCard');
+  const b = aggBat().find(p => p.pi===pi), w = aggBowl().find(p => p.pi===pi);
+  const hasB = b && b.balls>0, hasW = w && w.balls>0;
+  if(!hasB && !hasW){ el.innerHTML = `<div class="sub"><b>${esc(P[pi])}</b> has no batting or bowling records in ${state.from===state.to?state.from:state.from+' to '+state.to}. Widen the era on the timeline.</div>`; $('#plMode').innerHTML=''; return; }
+  const mode = state.plMode && ((state.plMode==='bat'&&hasB)||(state.plMode==='bowl'&&hasW)) ? state.plMode : (hasB && (!hasW || b.balls >= w.balls*.6) ? 'bat' : 'bowl');
+  $('#plMode').innerHTML = hasB && hasW ? `<span class="chip ${mode==='bat'?'on':''}" style="--c:#FFB627" data-act="mode" data-v="bat"><i></i>Batting</span><span class="chip ${mode==='bowl'?'on':''}" style="--c:#27D3F0" data-act="mode" data-v="bowl"><i></i>Bowling</span>` : '';
+  let h = '';
+  if(mode==='bat'){
+    const ti = b.ti, seasons = BAT.filter(r => r.pi===pi).sort((a,c) => a.season-c.season);
+    h = `<div class="sc"><span class="t" style="color:${tcol(ti)}">${esc(P[pi])}</span><span class="badge">batter</span><span class="tm">${esc(T[ti].n)}</span></div>
+    <div class="mini"><div><span>Runs</span><b>${fmt(b.runs)}</b></div><div><span>Innings</span><b>${b.inns}</b></div><div><span>Average</span><b>${b.outs?fmt(b.runs/b.outs,1):'-'}</b></div><div><span>Strike rate</span><b>${fmt(b.runs/b.balls*100,1)}</b></div><div><span>High score</span><b>${b.hs}</b></div><div><span>50s / 100s</span><b>${b.f50} / ${b.f100}</b></div><div><span>Fours / sixes</span><b>${b.fours} / ${b.sixes}</b></div><div><span>Ducks</span><b>${b.ducks}</b></div></div>
+    <div class="grid g2 mt"><div><div class="sub"><b>Runs by season</b> (all seasons; your era is bright)</div><div id="plBars"></div></div>
+    <div><div class="sub"><b>Phase profile</b> in your era</div>${phaseBars([['Powerplay',b.pp_r,b.pp_b,'#27D3F0'],['Middle',b.mid_r,b.mid_b,'#E9EEF8'],['Death',b.death_r,b.death_b,'#FF3D7F']], 'runs', 'SR')}
+    <div id="plMu"></div></div></div>`;
+    el.innerHTML = h;
+    $('#plBars').innerHTML = seasonBars($('#plBars'), seasons.map(r => ({s:r.season, v:r.runs, extra:`SR ${fmt(r.runs/r.balls*100,1)}, ${r.inns} inns`})), tcol(ti), 'Runs');
+    const mu = (MU_BAT[pi] || []).map(r => ({o:r[1], balls:r[2], runs:r[3], outs:r[4]}));
+    $('#plMu').innerHTML =
+      matchupTable(mu.filter(r=>r.outs>0).sort((a,c) => c.outs-a.outs || a.runs/a.balls-c.runs/c.balls).slice(0,5), [['Bowler'],['Outs',r=>r.outs],['Balls',r=>r.balls],['Runs',r=>r.runs],['SR',r=>fmt(r.runs/r.balls*100,0)]], 'Bowlers who trouble him', 'All seasons, at least 24 balls faced against the bowler.') +
+      matchupTable(mu.filter(r=>r.balls>=30).sort((a,c) => c.runs/c.balls-a.runs/a.balls).slice(0,5), [['Bowler'],['SR',r=>fmt(r.runs/r.balls*100,0)],['Balls',r=>r.balls],['Runs',r=>r.runs],['Outs',r=>r.outs]], 'Bowlers he dominates', 'Highest strike rate, at least 30 balls faced.');
+  } else {
+    const ti = w.ti, seasons = BOWL.filter(r => r.pi===pi).sort((a,c) => a.season-c.season);
+    h = `<div class="sc"><span class="t" style="color:${tcol(ti)}">${esc(P[pi])}</span><span class="badge">bowler</span><span class="tm">${esc(T[ti].n)}</span></div>
+    <div class="mini"><div><span>Wickets</span><b>${w.wkts}</b></div><div><span>Matches</span><b>${w.inns}</b></div><div><span>Economy</span><b>${fmt(w.runs/w.balls*6,2)}</b></div><div><span>Strike rate</span><b>${w.wkts?fmt(w.balls/w.wkts,1):'-'}</b></div><div><span>Average</span><b>${w.wkts?fmt(w.runs/w.wkts,1):'-'}</b></div><div><span>Dot ball %</span><b>${fmt(w.dots/w.balls*100,1)}</b></div><div><span>4+ hauls</span><b>${w.w4}</b></div><div><span>Overs</span><b>${fmt(w.balls/6,0)}</b></div></div>
+    <div class="grid g2 mt"><div><div class="sub"><b>Wickets by season</b> (all seasons; your era is bright)</div><div id="plBars"></div></div>
+    <div><div class="sub"><b>Phase profile</b> in your era</div>${phaseBars([['Powerplay',w.pp_r,w.pp_b,'#27D3F0',w.pp_w],['Middle',w.mid_r,w.mid_b,'#E9EEF8',w.mid_w],['Death',w.death_r,w.death_b,'#FF3D7F',w.death_w]], 'balls', 'Econ')}
+    <div id="plMu"></div></div></div>`;
+    el.innerHTML = h;
+    $('#plBars').innerHTML = seasonBars($('#plBars'), seasons.map(r => ({s:r.season, v:r.wkts, extra:`Econ ${fmt(r.runs/r.balls*6,2)}, ${r.inns} matches`})), tcol(ti), 'Wickets');
+    const mu = (MU_BOWL[pi] || []).map(r => ({o:r[0], balls:r[2], runs:r[3], outs:r[4]}));
+    $('#plMu').innerHTML =
+      matchupTable(mu.filter(r=>r.outs>0).sort((a,c) => c.outs-a.outs || a.runs/a.balls-c.runs/c.balls).slice(0,5), [['Batter'],['Outs',r=>r.outs],['Balls',r=>r.balls],['Runs',r=>r.runs],['SR',r=>fmt(r.runs/r.balls*100,0)]], 'Batters he dismisses most', 'All seasons, at least 24 balls bowled to the batter.') +
+      matchupTable(mu.filter(r=>r.balls>=30).sort((a,c) => c.runs/c.balls-a.runs/a.balls).slice(0,5), [['Batter'],['SR',r=>fmt(r.runs/r.balls*100,0)],['Balls',r=>r.balls],['Runs',r=>r.runs],['Outs',r=>r.outs]], 'Batters who dominate him', 'Highest strike rate against him, at least 30 balls.');
+  }
+}
+function phaseBars(ph, unit, rateLabel){
+  const tot = sum(ph, p => p[2]);
+  return ph.map(p => { const share = p[2]/tot*100, rate = unit==='runs' ? p[1]/p[2]*100 : p[1]/p[2]*6;
+    return `<div style="display:grid;grid-template-columns:78px 1fr 120px;gap:8px;align-items:center;margin:7px 0;font-size:12px"><span>${p[0]}</span><div style="background:#1b2740;border-radius:4px;height:10px"><div style="width:${share}%;height:100%;background:${p[3]};border-radius:4px"></div></div><span style="font:700 11.5px var(--mono)">${fmt(share,0)}% &middot; ${rateLabel} ${fmt(rate, unit==='runs'?0:2)}${p[4]!=null?` &middot; ${p[4]}w`:''}</span></div>`; }).join('') + `<div class="note">Bar = share of ${unit==='runs'?'balls faced':'balls bowled'} in each phase.</div>`;
+}
+function renderPMap(){
+  const el = $('#pmap'), w = el.clientWidth || 900, h = 430, L = 46, R = 16, T = 16, B = 40;
+  const bat = state.role === 'bat';
+  $('#mapTitle').textContent = bat ? 'Strike rate vs average' : 'Economy vs strike rate';
+  const list = (bat ? aggBat() : aggBowl()).filter(p => p.balls >= state.minb && (bat ? p.outs>=3 : p.wkts>=5));
+  const top = list.sort((a,b) => bat ? b.runs-a.runs : b.wkts-a.wkts).slice(0,110);
+  $('#mapSub').innerHTML = bat ? `Top ${top.length} run-scorers with at least ${state.minb} balls in your era. Bubble = runs. Top-right = fast <i>and</i> consistent. Click a bubble to open the player.` : `Top ${top.length} wicket-takers with at least ${state.minb} balls in your era. Bubble = wickets. Bottom-left = cheap <i>and</i> penetrative.`;
+  if(top.length < 3){ el.innerHTML = '<div class="note">Not enough qualifying players. Lower the minimum balls or widen the era.</div>'; return; }
+  const X = p => bat ? p.runs/p.balls*100 : p.balls/p.wkts, Y = p => bat ? p.runs/p.outs : p.runs/p.balls*6;
+  const xs = top.map(X), ys = top.map(Y), x0 = Math.min(...xs)*.97, x1 = Math.max(...xs)*1.03, y0 = Math.min(...ys)*.95, y1 = Math.max(...ys)*1.05;
+  const x = lin(x0,x1,L,w-R), y = lin(y0,y1,h-B,T), rmax = Math.max(...top.map(p => bat ? p.runs : p.wkts)), rr = p => 5 + Math.sqrt((bat ? p.runs : p.wkts)/rmax)*17;
+  const med = a => { const s = [...a].sort((p,q)=>p-q); return s[Math.floor(s.length/2)]; }, mx = med(xs), my = med(ys);
+  let s = `<svg class="auto" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`;
+  s += grid(x,y,x0,x1,y0,y1,L,R,T,h,B,w);
+  s += `<line x1="${x(mx)}" x2="${x(mx)}" y1="${T}" y2="${h-B}" stroke="#FFB627" stroke-dasharray="4 4" opacity=".5"/><line x1="${L}" x2="${w-R}" y1="${y(my)}" y2="${y(my)}" stroke="#FFB627" stroke-dasharray="4 4" opacity=".5"/>`;
+  s += `<text x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle" style="font-size:11.5px">${bat ? 'Strike rate (runs per 100 balls)' : 'Bowling strike rate (balls per wicket)'}</text><text transform="translate(12 ${(T+h-B)/2}) rotate(-90)" text-anchor="middle" style="font-size:11.5px">${bat ? 'Batting average' : 'Economy (runs per over)'}</text>`;
+  const q = bat ? ['Anchors','Finishers: fast and consistent','Risk-takers','Strugglers'] : ['Wicket-takers who leak','Elite: cheap and penetrative','Defensive specialists','Expensive'];
+  s += `<text x="${L+6}" y="${T+11}" style="fill:#5D6B88;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase">${bat?q[0]:q[0]}</text><text x="${w-R-6}" y="${bat?T+11:h-B-6}" text-anchor="end" style="fill:#5D6B88;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase">${bat?q[1]:q[1]}</text>`;
+  [...top].sort((a,b) => rr(b)-rr(a)).forEach(p => {
+    const lab = bat ? `<b>${esc(P[p.pi])}</b> (${short(p.ti)})<br>${fmt(p.runs)} runs, SR ${fmt(X(p),1)}, avg ${fmt(Y(p),1)}` : `<b>${esc(P[p.pi])}</b> (${short(p.ti)})<br>${p.wkts} wkts, econ ${fmt(Y(p),2)}, SR ${fmt(X(p),1)}`;
+    s += `<circle cx="${x(X(p))}" cy="${y(Y(p))}" r="${rr(p)}" fill="${tcol(p.ti)}" fill-opacity=".55" stroke="${tcol(p.ti)}" stroke-width="1.4" style="cursor:pointer" data-act="player" data-v="${p.pi}" ${tp(lab)}/>`;
+  });
+  s += labels([...top].sort((a,b) => (bat?b.runs-a.runs:b.wkts-a.wkts)).slice(0,30).map(p => ({x:x(X(p)), y:y(Y(p))-rr(p)-4, t:P[p.pi].split(' ').slice(-1)[0]})), 'fill:#E9EEF8;font-size:10.5px;font-weight:700;pointer-events:none');
+  el.innerHTML = s + '</svg>';
+}
+
+/* ============================================================ view: Grounds */
+function venueAgg(){
+  const m = new Map();
+  D.venueSeason.filter(r => inR(r[0])).forEach(r => {
+    let o = m.get(r[1]); if(!o){ o = {v:r[1], n:0, r1:0, c1:0, r2:0, c2:0, cw:0, dec:0, six:0, fld:0}; m.set(r[1],o); }
+    o.n+=r[2]; o.r1+=r[3]; o.c1+=r[4]; o.r2+=r[5]; o.c2+=r[6]; o.cw+=r[7]; o.dec+=r[8]; o.six+=r[9]; o.fld+=r[10];
+  });
+  return [...m.values()];
+}
+function renderGrounds(){
+  const minv = +$('#minv').value; $('#minvv').textContent = minv;
+  const vs = venueAgg().filter(v => v.n >= minv && v.c1 && v.dec), el = $('#vmap'), w = el.clientWidth || 600, h = 400, L = 44, R = 16, T = 14, B = 38;
+  if(vs.length < 2){ el.innerHTML = '<div class="note">No venues meet the minimum. Lower it or widen the era.</div>'; }
+  else {
+    const X = v => v.r1/v.c1, Y = v => v.cw/v.dec*100, x0 = Math.min(...vs.map(X))-6, x1 = Math.max(...vs.map(X))+6, y0 = Math.max(0,Math.min(...vs.map(Y))-8), y1 = Math.min(100,Math.max(...vs.map(Y))+8);
+    const x = lin(x0,x1,L,w-R), y = lin(y0,y1,h-B,T), nm = Math.max(...vs.map(v=>v.n));
+    let s = `<svg class="auto" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`;
+    s += grid(x,y,x0,x1,y0,y1,L,R,T,h,B,w,'%');
+    if(y0<50&&y1>50) s += `<line x1="${L}" x2="${w-R}" y1="${y(50)}" y2="${y(50)}" stroke="#FFB627" stroke-dasharray="4 4" opacity=".6"/><text x="${w-R}" y="${y(50)-4}" text-anchor="end" style="fill:#FFB627;font-size:10px">50% = no chase advantage</text>`;
+    s += `<text x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle" style="font-size:11.5px">Average first-innings score</text><text transform="translate(12 ${(T+h-B)/2}) rotate(-90)" text-anchor="middle" style="font-size:11.5px">Chasing team wins %</text>`;
+    vs.sort((a,b) => b.n-a.n).forEach(v => { const r = 5 + Math.sqrt(v.n/nm)*17;
+      s += `<circle cx="${x(X(v))}" cy="${y(Y(v))}" r="${r}" fill="#27D3F0" fill-opacity=".35" stroke="#27D3F0" stroke-width="1.5" ${tp(`<b>${esc(V[v.v].n)}</b><br>${esc(V[v.v].c)}, ${v.n} matches<br>Avg 1st innings ${fmt(X(v),0)}, 2nd ${fmt(v.r2/v.c2,0)}<br>Chasing wins ${fmt(Y(v),0)}% of ${v.dec}<br>${fmt(v.six/v.n,1)} sixes a match, captains chose to field ${fmt(v.fld/v.n*100,0)}%`)}/>`; });
+    s += labels(vs.slice(0,20).map(v => ({x:x(X(v)), y:y(Y(v))+4, t:vshort(V[v.v].n)})), 'fill:#E9EEF8;font-size:10px;font-weight:700;pointer-events:none');
+    el.innerHTML = s + '</svg>';
+  }
+  // chase buckets
+  const bk = D.chase.buckets, cb = bk.map((b,k) => { const q = D.chase.rows.filter(r => r[1]===k && inR(r[0])); return {b, n:sum(q,r=>r[2]), w:sum(q,r=>r[3])}; });
+  $('#chase').innerHTML = barChart($('#chase'), cb.map((c,i) => ({label:c.b, v:c.n?c.w/c.n*100:0, col:'#27D3F0', on:true, tip:`<b>Target ${c.b}</b><br>${c.w} of ${c.n} chases won (${c.n?fmt(c.w/c.n*100,0):'-'}%)`})), {h:200, ymax:100, d:0});
+  // toss
+  const ser = [['tf','Captains choosing to field %','#FFB627'],['cw','Chasing team wins %','#27D3F0'],['tww','Toss winner wins %','#FF3D7F']].map(([k,n,c]) => ({name:n, col:c, pts:SEAS.map(s => [s.s, s[k]])}));
+  $('#toss').innerHTML = lineChart($('#toss'), ser, {h:220, d:0, y0:25, y1:100, x0:S0, x1:S1, xt:[2008,2012,2016,2020,2024], band:[state.from,state.to], unit:'%'}) + `<div class="legend">${ser.map(s => `<span><i style="background:${s.col}"></i>${s.name}</span>`).join('')}</div>`;
+  // table
+  const all = venueAgg().filter(v => v.n >= minv).sort((a,b) => b.n-a.n);
+  $('#vtable').innerHTML = `<table class="mt2"><tr><th>Ground</th><th>City</th><th>Matches</th><th>Avg 1st</th><th>Avg 2nd</th><th>Chase win%</th><th>Sixes/match</th><th>Chose field%</th></tr>${all.map(v => `<tr><td>${esc(V[v.v].n)}</td><td style="font-family:var(--sans)">${esc(V[v.v].c)}</td><td>${v.n}</td><td>${fmt(v.r1/v.c1,0)}</td><td>${fmt(v.r2/v.c2,0)}</td><td>${v.dec?fmt(v.cw/v.dec*100,0):'-'}</td><td>${fmt(v.six/v.n,1)}</td><td>${fmt(v.fld/v.n*100,0)}</td></tr>`).join('')}</table>`;
+  renderPP();
+}
+function renderPP(){
+  const el = $('#ppmap'), w = el.clientWidth || 900, h = 340, L = 44, R = 16, T = 12, B = 38;
+  const pts = []; MATCHES.filter(m => inR(m.s)).forEach(m => { for(let i=0;i<2;i++) if(m.sc[i][2]>0 && m.pp[i]>0) pts.push({x:m.pp[i], y:m.sc[i][0], won: m.w===m.t[i], m, i}); });
+  if(pts.length < 5){ el.innerHTML = ''; return; }
+  const n = pts.length, mx = sum(pts,p=>p.x)/n, my = sum(pts,p=>p.y)/n, sxy = sum(pts,p=>(p.x-mx)*(p.y-my)), sxx = sum(pts,p=>(p.x-mx)**2), syy = sum(pts,p=>(p.y-my)**2);
+  const slope = sxy/sxx, ic = my - slope*mx, r2 = sxy*sxy/(sxx*syy);
+  $('#ppSub').innerHTML = `Each dot is one innings (${fmt(n)} in your era): powerplay runs against the final total. Every extra powerplay run is associated with about <b>${fmt(slope,1)}</b> more runs in the innings, and the powerplay explains <b>${fmt(r2*100,0)}%</b> of the variation in totals (r&sup2;). Green = the batting side won. Correlation, not proof: the powerplay is itself part of the total, and chasing sides stop batting once they win.`;
+  const x0 = 10, x1 = Math.max(...pts.map(p=>p.x))+4, y0 = 40, y1 = Math.max(...pts.map(p=>p.y))+8, x = lin(x0,x1,L,w-R), y = lin(y0,y1,h-B,T);
+  let s = `<svg class="auto" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`;
+  s += grid(x,y,x0,x1,y0,y1,L,R,T,h,B,w);
+  s += `<text x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle" style="font-size:11.5px">Runs in the powerplay (overs 1-6)</text><text transform="translate(12 ${(T+h-B)/2}) rotate(-90)" text-anchor="middle" style="font-size:11.5px">Innings total</text>`;
+  pts.forEach(p => s += `<circle cx="${x(p.x)+(((p.m.id*7)%5)-2)*.5}" cy="${y(p.y)}" r="3.2" fill="${p.won?'#35E08A':'#FF5C6A'}" fill-opacity=".45" ${tp(`<b>${esc(short(p.m.t[p.i]))}</b> ${p.m.s}<br>${p.x} in powerplay, ${p.y} total<br>${p.won?'won':'lost'} the match`)}/>`);
+  s += `<line x1="${x(x0)}" y1="${y(ic+slope*x0)}" x2="${x(x1)}" y2="${y(ic+slope*x1)}" stroke="#FFB627" stroke-width="2.4"/>`;
+  el.innerHTML = s + '</svg><div class="legend"><span><i style="background:#35E08A"></i>Batting side won</span><span><i style="background:#FF5C6A"></i>Batting side lost / no result</span><span><i style="background:#FFB627"></i>Trend line</span></div>';
+}
+
+/* ============================================================ view: Match Lab */
+function mLabel(m){ return m.t[0]<0 ? 'n/a' : `${short(m.t[0])} v ${short(m.t[1])}`; }
+function lineScore(m,i){ const s = m.sc[i]; return `${s[0]}/${s[1]}`; }
+function renderLab(){
+  const team = $('#mTeam').value, stage = $('#mStage').value, sort = $('#mSort').value;
+  let list = MATCHES.filter(m => inR(m.s) && (stage ? m.st===stage : true) && (team==='' ? true : m.t.includes(+team)));
+  const by = { date:(a,b)=>b.d.localeCompare(a.d)||b.id-a.id,
+    close:(a,b)=>closeness(a)-closeness(b), high:(a,b)=>Math.max(b.sc[0][0],b.sc[1][0])-Math.max(a.sc[0][0],a.sc[1][0]),
+    big:(a,b)=>(b.rb||0)-(a.rb||0), low:(a,b)=>lowScore(a)-lowScore(b) };
+  if(sort==='close') list = list.filter(m => m.w>=0);
+  if(sort==='big') list = list.filter(m => m.rb);
+  if(sort==='low') list = list.filter(m => m.sc[0][2]>0 && m.sc[1][2]>0);
+  list.sort(by[sort]);
+  $('#mCount').textContent = `${fmt(list.length)} matches in your era${list.length>120?' (showing the first 120)':''}.`;
+  if(state.match==null || !list.some(m => m.id===state.match)) state.match = list.length ? list[0].id : null;
+  $('#mList').innerHTML = list.slice(0,120).map(m => `<div class="mrow ${m.id===state.match?'on':''}" data-act="match" data-v="${m.id}"><span class="d">${m.d.slice(0,10)}</span><span><b style="color:${m.w>=0?tcol(m.w):'inherit'}">${m.w>=0?short(m.w):'no result'}</b> <span style="color:var(--mute)">${mLabel(m)}</span>${m.st==='F'?'<span class="badge">final</span>':m.st==='P'?'<span class="badge" style="background:rgba(39,211,240,.15);color:var(--cyan)">playoff</span>':''}</span><span class="r">${esc(m.mg)}</span></div>`).join('');
+  const m = MATCHES.find(q => q.id===state.match), el = $('#mDetail');
+  if(!m){ el.innerHTML = '<div class="sub">No matches for this filter.</div>'; return; }
+  el.innerHTML = matchDetail(m);
+}
+function closeness(m){ if(m.rb!=null) return m.rb + .01; if(m.wk!=null) return m.wk*12 + (m.sc[1][2] ? 0 : 0) ; return 999; }
+function lowScore(m){ return Math.min(m.sc[0][2]>0?m.sc[0][0]:999, m.sc[1][2]>0?m.sc[1][0]:999); }
+function matchDetail(m){
+  const V_ = V[m.v], c0 = tcol(m.t[0]), c1 = hexDist(c0, tcol(m.t[1])) < 90 ? '#FFFFFF' : tcol(m.t[1]);
+  const cum = i => { let a = 0; return [0, ...m.wr[i].map(r => a += r)]; };
+  const w = Math.max(300, $('#mDetail')?.clientWidth - 36 || 640), h = 300, L = 40, R = 16, T = 16, B = 30;
+  const cs = [cum(0), cum(1)], ymax = Math.max(...cs.map(a => a[20]))*1.08 + 5, x = lin(0,20,L,w-R), y = lin(0,ymax,h-B,T);
+  const legal = [m.sc[0][2], m.sc[1][2]];
+  let s = `<svg class="auto" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`;
+  s += `<rect x="${x(0)}" y="${T}" width="${x(6)-x(0)}" height="${h-B-T}" fill="#27D3F0" opacity=".06"/><rect x="${x(15)}" y="${T}" width="${x(20)-x(15)}" height="${h-B-T}" fill="#FF3D7F" opacity=".06"/>`;
+  ticksFor(0,ymax,5).forEach(v => s += `<line class="ax" x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" opacity=".5"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${fmt(v,0)}</text>`);
+  for(let o=0;o<=20;o+=2) s += `<text x="${x(o)}" y="${h-10}" text-anchor="middle">${o}</text>`;
+  s += `<text x="${(L+w-R)/2}" y="${h-0}" text-anchor="middle" style="font-size:10px">overs</text>`;
+  [0,1].forEach(i => {
+    if(!legal[i]) return;
+    const col = i ? c1 : c0, last = Math.min(20, Math.ceil(legal[i]/6));
+    const pts = cs[i].slice(0,last+1).map((v,k) => [x(k), y(v)]);
+    s += `<path d="${pts.map((p,k) => (k?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="2.6" ${i?'stroke-dasharray="6 3"':''}/>`;
+    m.ww[i].forEach((wk,k) => { if(wk>0 && k < last) for(let q=0;q<wk;q++) s += `<circle cx="${x(k+1)}" cy="${y(cs[i][k+1])-q*7}" r="4.2" fill="#060A13" stroke="${col}" stroke-width="2" ${tp(`<b>Over ${k+1}</b>: ${wk} wicket${wk>1?'s':''} fell<br>${short(m.t[i])} ${cs[i][k+1]} after ${k+1} overs`)}/>`; });
+    pts.forEach((p,k) => { if(k) s += `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="transparent" ${tp(`<b>${short(m.t[i])}</b> after ${k} over${k>1?'s':''}: ${cs[i][k]}<br>this over: ${m.wr[i][k-1]} runs${m.ww[i][k-1]?', '+m.ww[i][k-1]+' wkt':''}`)}/>`; });
+  });
+  s += '</svg>';
+  const pom = m.pom ? `Player of the match: <b>${esc(m.pom)}</b>` : '';
+  const toss = `${esc(TEAMS[m.tw].n)} won the toss and chose to ${m.td==='f'?'field':'bat'}`;
+  return `<div class="kicker">${m.d} &middot; ${m.st==='F'?'Final':m.st==='P'?'Playoff':'League'} &middot; ${m.s}</div>
+  <div class="sc" style="margin:6px 0 2px"><div><span class="t" style="color:${c0}">${esc(TEAMS[m.t[0]].n)}</span> <span class="s">${lineScore(m,0)}</span></div><span style="color:var(--dim)">v</span><div><span class="t" style="color:${c1}">${esc(TEAMS[m.t[1]].n)}</span> <span class="s">${lineScore(m,1)}</span></div></div>
+  <div class="sub" style="margin-top:4px"><b>${m.w>=0 ? esc(TEAMS[m.w].n)+' won '+esc(m.mg) : esc(m.mg)}</b> &middot; ${esc(V_.n)}, ${esc(V_.c)}<br>${toss}. ${pom}</div>
+  <div class="legend"><span><i style="background:${c0}"></i>${esc(short(m.t[0]))} (1st innings)</span><span><i style="background:${c1}"></i>${esc(short(m.t[1]))} (chase, dashed)</span><span>&#9675; = wicket</span><span style="color:var(--cyan)">shaded = powerplay</span><span style="color:var(--pink)">shaded = death</span></div>
+  ${s}
+  <div class="mini"><div><span>Powerplay 1st</span><b>${m.pp[0]}</b></div><div><span>Powerplay 2nd</span><b>${m.pp[1]}</b></div><div><span>Death 1st</span><b>${m.dr[0]}</b></div><div><span>Death 2nd</span><b>${m.dr[1]}</b></div></div>`;
+}
+
+/* ============================================================ orchestration */
+function setTab(t){
+  state.tab = t;
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab===t));
+  $$('section.view').forEach(s => s.classList.toggle('on', s.id==='v-'+t));
+  location.hash = t; renderTab();
+}
+function renderTab(){
+  paintTimeline();
+  ({overview:()=>{renderKPIs(); renderRidge(); renderSixes(); renderPhases(); renderChamps(); renderInsights();},
+    teams:renderTeams, players:renderPlayers, grounds:renderGrounds, lab:renderLab})[state.tab]();
+}
+function update(){ state.minb = null; renderTab(); }
+function init(){
+  $('#hstats').innerHTML = `<div>Matches<b>${fmt(D.meta.matches)}</b></div><div>Deliveries<b>${fmt(D.meta.balls)}</b></div><div>Players<b>${fmt(D.meta.players)}</b></div><div>Seasons<b>${S0}-${S1}</b></div>`;
+  buildTimeline();
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b) setTab(b.dataset.tab); });
+  $('#plList').innerHTML = P.map(p => `<option value="${esc(p)}">`).join('');
+  $('#plSearch').addEventListener('change', e => { const i = PIDX[e.target.value]; if(i!=null){ state.pl = i; state.plMode = null; renderPlayerCard(); } });
+  $('#role').addEventListener('change', e => { state.role = e.target.value; state.metric = state.role==='bat' ? 'runs' : 'wkts'; state.minb = null; renderPlayers(); });
+  $('#metric').addEventListener('change', e => { state.metric = e.target.value; renderPlayers(); });
+  $('#minb').addEventListener('input', e => { state.minb = +e.target.value; renderPlayers(); });
+  $('#minv').addEventListener('input', renderGrounds);
+  $('#mTeam').innerHTML = '<option value="">All teams</option>' + T.map((t,i) => `<option value="${i}">${esc(t.n)}</option>`).join('');
+  ['mTeam','mStage','mSort'].forEach(id => $('#'+id).addEventListener('change', renderLab));
+  // the Evolution view sets the best team default: the most recent champion
+  state.team = SEAS[SEAS.length-1].champ;
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderTab, 150); });
+  const hash = location.hash.slice(1); if(['overview','teams','players','grounds','lab'].includes(hash)) setTab(hash); else renderTab();
+}
+init();
+</script>
+</body>
+</html>
